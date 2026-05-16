@@ -3,35 +3,379 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>🌈｜隐藏偏好属性测试</title>
+<title>关系流向测试</title>
 <style>
+:root{
+  --bg:#0f1014;
+  --card:#1a1b22;
+  --card2:#272832;
+  --text:#f5f3f4;
+  --muted:#b8b2b7;
+  --pink:#ff7ca8;
+  --pink2:#ffc1d4;
+}
+*{box-sizing:border-box}
 body{
-margin:0;
-background:#0f1014;
-color:#f5f3f4;
-font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
-display:flex;
-justify-content:center;
-align-items:center;
-min-height:100vh;
-padding:24px;
+  margin:0;
+  background:
+  radial-gradient(circle at top left, rgba(255,124,168,.16), transparent 32%),
+  radial-gradient(circle at bottom right, rgba(171,120,255,.13), transparent 32%),
+  var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",Arial,sans-serif;
 }
+.container{max-width:780px;margin:auto;padding:22px}
 .card{
-max-width:720px;
-background:#1a1b22;
-padding:36px;
-border-radius:28px;
-line-height:1.9;
-box-shadow:0 20px 60px rgba(0,0,0,.3);
+  background:rgba(26,27,34,.94);
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:24px;
+  padding:24px;
+  margin-top:18px;
+  box-shadow:0 20px 60px rgba(0,0,0,.25);
 }
-h1{margin-top:0}
+h1{font-size:32px;line-height:1.2;margin:0 0 14px}
+h2{font-size:22px;line-height:1.5;margin:0 0 18px}
+h3{font-size:18px;margin:24px 0 12px}
+p{line-height:1.8;color:var(--muted)}
+.notice{border-left:3px solid var(--pink);padding-left:12px}
+button{
+  width:100%;
+  padding:15px;
+  border:none;
+  border-radius:16px;
+  margin-top:12px;
+  background:linear-gradient(135deg,#ff7ca8,#ff5d94);
+  color:white;
+  font-size:16px;
+  line-height:1.45;
+}
+.option{background:var(--card2);text-align:left}
+.secondary{background:#2a2b34}
+.progress{height:8px;background:#2b2c33;border-radius:999px;overflow:hidden;margin:18px 0}
+.bar{height:100%;width:0%;background:linear-gradient(90deg,#ff7ca8,#ffc1d4);transition:.2s}
+.tag{display:inline-block;padding:8px 12px;background:#2b2c33;border-radius:999px;margin:5px;font-size:14px;color:#ffe4ee}
+.hidden{display:none}
+.small{font-size:13px;color:#928b91}
+.result-desc{white-space:pre-line;line-height:1.9;color:#d8d1d7}
+.radar-wrap{margin:10px auto 18px;width:min(100%,390px)}
+#radar{width:100%;height:auto;display:block}
+.radar-list{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px;margin-top:12px}
+.radar-item{background:#252630;border:1px solid rgba(255,255,255,.05);border-radius:12px;padding:9px 10px;font-size:14px;display:flex;justify-content:space-between}
+@media(max-width:480px){
+  .container{padding:16px}
+  .card{padding:20px}
+  h1{font-size:29px}
+  .radar-list{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
+
+<div class="container">
+
+<section id="start" class="card">
+<h1>关系流向测试</h1>
+<p class="notice">有些人会先稳住局面，<br>有些人会先开始内耗。</p>
+<p>20题｜约4分钟</p>
+<button onclick="startTest()">开始测试</button>
+<p class="small">仅供娱乐与自我观察。题目通过关系场景与情绪反应进行测试。</p>
+</section>
+
+<section id="quiz" class="hidden">
+<div class="progress"><div id="bar" class="bar"></div></div>
 <div class="card">
-<h1>🌈｜隐藏偏好属性测试</h1>
-<p>Vercel 上传版结构文件已生成。</p>
-<p>请将完整 HTML 内容替换到 index.html 即可。</p>
+<p id="step" class="small"></p>
+<h2 id="question"></h2>
+<div id="options"></div>
 </div>
+</section>
+
+<section id="result" class="hidden card">
+<p class="small">你的关系流向主结果：</p>
+<h1 id="resultTitle"></h1>
+<p id="resultDesc" class="result-desc"></p>
+
+<h3>偏好成分雷达图</h3>
+<div class="radar-wrap">
+<canvas id="radar" width="760" height="760"></canvas>
+</div>
+<div id="radarList" class="radar-list"></div>
+
+<h3>你的标签</h3>
+<div id="tags"></div>
+
+<button onclick="copyResult()">复制结果</button>
+<button class="secondary" onclick="location.reload()">重新测试</button>
+</section>
+
+</div>
+
+<script>
+const questions=[
+{q:"如果对方突然一小时没回你，你更容易：",a:[
+["先自己想很多，但表面装没事",{sensitive:2,sub:1,attachment:1}],
+["觉得她应该在忙，晚点再说",{jie:1,stable:2,boundary:1}],
+["会先等等看她会不会主动回来",{zero:1,cold:1,pull:1}]
+]},
+{q:"刚开始喜欢一个人时，你更像：",a:[
+["会主动制造一点自然靠近的机会",{one:2,dog:1,hotFlirt:1}],
+["先观察对方会不会回应",{jie:1,zero:1,sensitive:1}],
+["明明在意，却故意显得很普通",{zero:1,cold:1,coolFlirt:2}]
+]},
+{q:"关系里气氛突然有点失控，你更容易：",a:[
+["先把局面稳住，别让它继续乱",{iron:2,jie:1,dom:1,controlImmersion:1}],
+["顺着情绪走，事后才发现自己陷进去了",{sub:2,sensitive:1,sensation:1}],
+["先后退一点，确认这段关系安不安全",{zero:1,cold:2,boundary:1}]
+]},
+{q:"如果喜欢的人突然认真盯着你看，你会：",a:[
+["先移开视线，但心里已经乱了",{mei:1,sub:2,exposure:1}],
+["继续对视，看她会不会先躲开",{dom:2,hotFlirt:1,controlImmersion:1}],
+["表面平静，脑子已经开始复盘",{sensitive:2,jie:1,exposure:1}]
+]},
+{q:"你更容易在哪种状态里突然上头：",a:[
+["被明确偏爱、被坚定选择",{mei:1,sensitive:2,attachment:2}],
+["被慢慢带进对方的节奏里",{sub:2,submissionImmersion:2,ritual:1}],
+["两个人势均力敌地互相试探",{pull:2,hotFlirt:1,coolFlirt:1}]
+]},
+{q:"朋友更常觉得你：",a:[
+["很能扛事，遇到问题会先处理",{iron:2,one:1,caregiving:1}],
+["情绪很真，很容易看出来喜欢谁",{mei:2,dog:1,attachment:1}],
+["熟了以后反差很大，一开始有点难猜",{zero:1,cold:2,coolFlirt:1}]
+]},
+{q:"如果对方明显情绪低落，你更容易：",a:[
+["先想办法解决问题，让她别继续慌",{iron:2,one:1,caregiving:2}],
+["先接住她的情绪，陪她慢慢缓过来",{jie:1,sensitive:2,caregiving:1}],
+["安静陪着，但不太知道怎么把话说软",{cold:1,boundary:1,stable:1}]
+]},
+{q:"如果暧昧对象不经意碰到你一下，你会：",a:[
+["装作没事，但会记很久",{sensitive:2,sub:1,exposure:1}],
+["开始判断她是不是故意的",{pull:1,sensitive:1,zero:1}],
+["自然地回应一下，看气氛会不会变微妙",{hotFlirt:2,dom:1,sensation:1}]
+]},
+{q:"你更害怕哪种关系状态：",a:[
+["突然被冷落，却不知道为什么",{sensitive:2,attachment:2}],
+["被黏得没有自己的空间",{cold:2,zero:1,boundary:2}],
+["关系太平、太稳、完全没张力",{pull:2,sensation:2}]
+]},
+{q:"如果关系里只能有一个人先稳定下来，你更像：",a:[
+["那个先照顾局面的人",{iron:2,jie:1,one:1,caregiving:1}],
+["那个更需要明确回应的人",{mei:1,sub:1,sensitive:2,attachment:1}],
+["那个表面很稳，其实偷偷内耗的人",{jie:1,sensitive:2,exposure:1}]
+]},
+{q:"你更享受哪种亲密节奏：",a:[
+["清楚、稳定、被认真选择",{stable:2,attachment:1}],
+["慢慢试探，留一点想象空间",{pull:2,coolFlirt:2}],
+["有人自然地带着气氛走，自己慢慢放松",{sub:2,submissionImmersion:2}]
+]},
+{q:"别人对你的第一印象和真实状态更像：",a:[
+["看起来不好接近，其实很容易心软",{iron:1,cold:1,one:1}],
+["看起来温柔随和，其实边界感很强",{zero:1,cold:2,boundary:2}],
+["看起来稳定成熟，其实很需要回应",{jie:1,sensitive:2,attachment:1}]
+]},
+{q:"当你真的喜欢一个人，你会更像：",a:[
+["嘴上不说太多，但行动会默默偏向她",{iron:2,one:1,caregiving:1}],
+["会很在意她每一个反馈",{mei:1,sensitive:2,attachment:1}],
+["越喜欢越会控制距离，怕自己先暴露太多",{zero:1,cold:1,coolFlirt:2}]
+]},
+{q:"哪种互动最容易让你心里一震：",a:[
+["她自然地替你安排一点事，但让你觉得安全",{dom:1,sub:1,ruleComfort:2}],
+["她不多说，却记得你的习惯和细节",{sensitive:2,ritual:1,careNeed:1}],
+["她靠近一点又退开，让你忍不住想追问",{pull:2,coolFlirt:1,sensation:1}]
+]},
+{q:"如果有人长期记得你的习惯，并慢慢改变你的节奏，你会：",a:[
+["会觉得被认真照顾，有点安心",{careNeed:2,ritual:2,attachment:1}],
+["会觉得危险但上头，想继续看看",{submissionImmersion:2,sensation:2,sub:1}],
+["会本能警觉，想保留自己的节奏",{boundary:2,cold:1,zero:1}]
+]},
+{q:"你会不会对一些固定的小互动产生依赖：",a:[
+["会，而且会越来越在意",{ritual:2,attachment:2,sensitive:1}],
+["要看对象，安全的人才会",{careNeed:1,sub:1,boundary:1}],
+["不太会，我更喜欢关系保持弹性",{boundary:2,zero:1}]
+]},
+{q:"你更容易被哪种关系感打动：",a:[
+["长期稳定地被照顾",{careNeed:2,attachment:1}],
+["长期稳定地照顾对方",{caregiving:2,iron:1,jie:1}],
+["不说破但彼此都懂的张力",{pull:2,coolFlirt:1}]
+]},
+{q:"被喜欢的人看穿情绪时，你更可能：",a:[
+["会慌，但其实有点被击中",{exposure:2,sub:1,sensitive:1}],
+["会觉得安心，终于不用硬撑",{careNeed:1,attachment:1}],
+["会立刻收起来，不想太快暴露",{boundary:2,cold:1}]
+]},
+{q:"你更容易被哪种强度刺激到：",a:[
+["强烈情绪波动，会让我很上头",{sensation:2,pull:1}],
+["微妙的压迫感和规则感",{ruleComfort:1,submissionImmersion:2}],
+["稳定温柔的照料感",{careNeed:2,attachment:1}]
+]},
+{q:"如果两个人之间有一些“只属于彼此”的小规则，你会：",a:[
+["会觉得很有归属感",{ritual:2,attachment:1,ruleComfort:1}],
+["会想慢慢参与进去，但需要安全感",{sub:1,careNeed:1,submissionImmersion:1}],
+["会先确认这些规则会不会限制自己",{boundary:2,zero:1}]
+]}
+];
+
+let scores={
+iron:0,jie:0,mei:0,one:0,zero:0,cold:0,sensitive:0,pull:0,dog:0,hotFlirt:0,coolFlirt:0,
+dom:0,sub:0,stable:0,
+ruleComfort:0,ritual:0,controlImmersion:0,submissionImmersion:0,caregiving:0,careNeed:0,sensation:0,exposure:0,attachment:0,boundary:0
+};
+
+const results=[
+{name:"说什么都是铁1",condition:s=>s.iron>=7&&s.one>=3,desc:"你身上有很明显的承担感。\n\n很多时候你不是故意强撑，而是下意识把自己放到“先稳住局面”的位置。\n\n你不太习惯主动索取情绪价值。比起说“我很难受”，你更容易说“没事，我来处理”。\n\n别人会觉得你稳定、可靠、不容易崩。但真正靠近之后才会发现，你只是习惯先照顾别人。",tags:["#说什么都是铁1","#低调保护欲","#嘴硬型温柔","#行动派偏爱"]},
+{name:"冷脸铁0",condition:s=>s.cold>=7&&s.zero>=3&&s.iron>=2,desc:"你不是真的冷淡，只是对关系的进入速度非常谨慎。\n\n你看起来边界感很重，也不太容易被立刻靠近。可真正熟悉之后，你其实会非常护短。\n\n你的温柔不在表面，而在“我认定你之后会站在你这边”。",tags:["#冷脸铁0","#熟了超反差","#边界感","#隐形宠人怪"]},
+{name:"高敏感姐1",condition:s=>s.sensitive>=8&&s.jie>=3&&s.one>=2,desc:"你对情绪变化非常敏锐，但很少第一时间表现出来。\n\n你更习惯观察、接住、稳定场面。很多人觉得你成熟可靠，但其实你只是太习惯自己消化波动。\n\n你的强不是钝感，而是明明敏感，还会努力把关系保护在一个安全的位置。",tags:["#高敏感姐1","#情绪压缩包","#稳定外壳","#温柔承担型"]},
+{name:"高敏感姐0",condition:s=>s.sensitive>=8&&s.jie>=2&&s.zero>=2,desc:"你很会观察别人，也很会隐藏自己。\n\n别人情绪一变，你通常很快就能察觉。但你不会立刻暴露自己的在意，而是先保持冷静、克制和距离。\n\n你身上有一种安静的压迫感，不是真的冷，而是边界很清楚。",tags:["#高敏感姐0","#危险共情","#边界感玩家","#安静观察者"]},
+{name:"高敏感妹1",condition:s=>s.sensitive>=8&&s.mei>=3&&s.one>=2,desc:"你会很认真地回应喜欢的人，偏爱通常藏不太住。\n\n你容易被坚定选择、被哄、被照顾细节击中。别人一句很轻的话，你可能会在心里反复回放很久。\n\n当你确认自己被喜欢，你会变得直球、真诚，也很容易让对方感受到“她真的在乎我”。",tags:["#高敏感妹1","#偏爱脑","#细节雷达","#小狗依恋"]},
+{name:"高敏感妹0",condition:s=>s.sensitive>=8&&s.mei>=2&&s.zero>=2,desc:"你很容易被关系里的氛围影响。\n\n一句话、一个眼神、一次忽冷忽热，都可能让你偷偷想很久。\n\n你未必会主动说出来，但心里其实已经跑完了一整部连续剧。你容易在拉扯感里上头，也容易因为不确定的回应陷入内耗。",tags:["#高敏感妹0","#共情体质","#容易内耗","#氛围感依赖"]},
+{name:"钓系1",condition:s=>s.hotFlirt>=5&&s.one>=2,desc:"你不一定会刻意“钓人”，但你太会制造被偏爱的感觉。\n\n你会主动给反馈、给情绪、给亲近感。很多人会因为“她是不是只对我这样”而迅速上头。\n\n你身上有一种热烈但不完全交付的感觉。靠近是真的，节奏也是真的在你手里。",tags:["#钓系1","#偏爱诱导","#情绪钓感","#上头制造机"]},
+{name:"钓系0",condition:s=>s.coolFlirt>=5||s.pull>=7,desc:"你可能根本没想钓人，但你太会制造想象空间了。\n\n你会留白，会控制距离，会在靠近和后退之间制造微妙张力。\n\n很多人不是被你一句话击中，而是被你“不完全给答案”的状态吸引。",tags:["#钓系0","#无意识钓人","#致命留白","#拉扯感天赋"]},
+{name:"电子小狗1",condition:s=>s.dog>=3&&s.mei>=3,desc:"你会很认真地表达喜欢。\n\n你爱回应、爱分享、爱偏爱，也很容易把“我在乎你”写在行动里。\n\n你不是没有边界，只是面对喜欢的人时，会很自然地变得热烈、真诚和好哄。",tags:["#电子小狗1","#情绪价值","#偏爱型人格","#黏人预警"]},
+{name:"姐1",condition:s=>s.jie>=4&&s.one>=3,desc:"你身上有一种稳定的年上感。\n\n你会自然地照顾关系节奏，也会在对方不安的时候先稳住场面。\n\n你的喜欢不一定夸张，但很有方向感：你会让对方感觉到，这段关系不是漂着的。",tags:["#姐1","#稳定推进","#照料型气场","#可靠感"]},
+{name:"姐0",condition:s=>s.jie>=4&&s.zero>=3,desc:"你有明显的观察感和边界感。\n\n你不一定主动靠近，但很会判断气氛和对方状态。\n\n别人会觉得你难猜，可你只是习惯先确认安全，再决定要不要把自己交出去。",tags:["#姐0","#安静观察","#边界清醒","#冷感温柔"]},
+{name:"妹1",condition:s=>s.mei>=4&&s.one>=3,desc:"你很容易把喜欢表达出来。\n\n你会主动靠近、主动回应，也很愿意给对方明确的偏爱。\n\n你不是幼稚，而是关系里情绪流动很真，很容易让人感到被喜欢。",tags:["#妹1","#直球偏爱","#热烈回应","#甜系攻击"]},
+{name:"妹0",condition:s=>s.mei>=4&&s.zero>=3,desc:"你对关系里的回应非常敏感。\n\n你会被氛围影响，也会因为对方一个细节想很多。\n\n你不一定主动，但很容易在被偏爱、被照顾、被慢慢靠近时卸下防备。",tags:["#妹0","#氛围感依赖","#偏爱需求","#容易上头"]},
+{name:"关系流动型",condition:s=>true,desc:"你的关系气场不是固定单一的类型。\n\n你会根据对象、阶段和安全感变化自己的位置：有时靠近，有时后退；有时想掌控节奏，有时又想被稳定接住。\n\n你最大的特点不是矛盾，而是流动。",tags:["#关系流动型","#看对象发挥","#安全感驱动","#可塑性很强"]}
+];
+
+let current=0, finalResult=null, finalStats=[];
+
+function startTest(){
+document.getElementById("start").classList.add("hidden");
+document.getElementById("quiz").classList.remove("hidden");
+render();
+}
+
+function render(){
+const q=questions[current];
+document.getElementById("step").innerText=`第 ${current+1} / ${questions.length} 题`;
+document.getElementById("bar").style.width=((current/questions.length)*100)+"%";
+document.getElementById("question").innerText=q.q;
+const options=document.getElementById("options");
+options.innerHTML="";
+q.a.forEach(opt=>{
+const btn=document.createElement("button");
+btn.className="option";
+btn.innerText=opt[0];
+btn.onclick=()=>choose(opt[1]);
+options.appendChild(btn);
+});
+}
+
+function choose(add){
+Object.keys(add).forEach(k=>scores[k]+=add[k]);
+current++;
+if(current>=questions.length){showResult()}else{render()}
+}
+
+function pct(v,max){return Math.min(99,Math.max(12,Math.round((v/max)*100)))}
+
+function pickResult(){
+for(const r of results){if(r.condition(scores))return r}
+return results[results.length-1]
+}
+
+function drawRadar(statList){
+const canvas=document.getElementById("radar");
+const ctx=canvas.getContext("2d");
+const w=canvas.width,h=canvas.height,cx=w/2,cy=h/2,radius=260,count=statList.length,start=-Math.PI/2;
+ctx.clearRect(0,0,w,h);
+
+for(let level=1;level<=5;level++){
+const r=radius*level/5;
+ctx.beginPath();
+for(let i=0;i<count;i++){
+const a=start+i*2*Math.PI/count;
+const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+}
+ctx.closePath();
+ctx.strokeStyle="rgba(255,255,255,.12)";
+ctx.lineWidth=2;
+ctx.stroke();
+}
+
+for(let i=0;i<count;i++){
+const a=start+i*2*Math.PI/count;
+ctx.beginPath();
+ctx.moveTo(cx,cy);
+ctx.lineTo(cx+Math.cos(a)*radius,cy+Math.sin(a)*radius);
+ctx.strokeStyle="rgba(255,255,255,.10)";
+ctx.stroke();
+ctx.fillStyle="rgba(246,242,244,.9)";
+ctx.font="25px -apple-system,BlinkMacSystemFont,PingFang SC,sans-serif";
+ctx.textAlign="center";
+ctx.textBaseline="middle";
+ctx.fillText(statList[i][0],cx+Math.cos(a)*(radius+58),cy+Math.sin(a)*(radius+58));
+}
+
+ctx.beginPath();
+statList.forEach(([label,val],i)=>{
+const a=start+i*2*Math.PI/count,r=radius*val/100;
+const x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;
+if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+});
+ctx.closePath();
+ctx.fillStyle="rgba(255,124,168,.28)";
+ctx.fill();
+ctx.strokeStyle="rgba(255,124,168,.95)";
+ctx.lineWidth=5;
+ctx.stroke();
+
+statList.forEach(([label,val],i)=>{
+const a=start+i*2*Math.PI/count,r=radius*val/100;
+ctx.beginPath();
+ctx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,8,0,Math.PI*2);
+ctx.fillStyle="#ff7ca8";
+ctx.fill();
+});
+}
+
+function showResult(){
+document.getElementById("quiz").classList.add("hidden");
+document.getElementById("result").classList.remove("hidden");
+finalResult=pickResult();
+document.getElementById("resultTitle").innerText=finalResult.name;
+document.getElementById("resultDesc").innerText=finalResult.desc;
+
+finalStats=[
+["Dom",pct(scores.dom+scores.controlImmersion*.4,8)],
+["Sub",pct(scores.sub+scores.submissionImmersion*.4,8)],
+["规则",pct(scores.ruleComfort+scores.boundary*.2,6)],
+["仪式",pct(scores.ritual+scores.attachment*.3,6)],
+["照料",pct(scores.caregiving+scores.careNeed*.4,7)],
+["拉扯",pct(scores.pull+scores.hotFlirt*.3+scores.coolFlirt*.5,8)],
+["刺激",pct(scores.sensation+scores.exposure*.4,6)],
+["边界",pct(scores.boundary+scores.cold*.4,8)]
+];
+
+drawRadar(finalStats);
+
+const list=document.getElementById("radarList");
+list.innerHTML="";
+finalStats.forEach(([name,val])=>{
+const div=document.createElement("div");
+div.className="radar-item";
+div.innerHTML=`<span>${name}</span><strong>${val}%</strong>`;
+list.appendChild(div);
+});
+
+const tags=document.getElementById("tags");
+tags.innerHTML="";
+finalResult.tags.forEach(t=>{
+const span=document.createElement("span");
+span.className="tag";
+span.innerText=t;
+tags.appendChild(span);
+});
+}
+
+function copyResult(){
+const statsText=finalStats.map(s=>`${s[0]} ${s[1]}%`).join("\\n");
+const text=`我的关系流向结果：${finalResult.name}\\n\\n${finalResult.desc}\\n\\n偏好成分：\\n${statsText}\\n\\n${finalResult.tags.join(" ")}`;
+if(navigator.clipboard){
+navigator.clipboard.writeText(text).then(()=>alert("结果已复制"));
+}else{alert(text)}
+}
+</script>
 </body>
 </html>
